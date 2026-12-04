@@ -31,6 +31,7 @@ Use everything loaded here as the drafting foundation. Do not summarize or inven
 Call performance-reviews_review_answer with `reviewType: MANAGER` to save drafts or submit.
 
 - Drafts are reversible; submission is the meaningful commit for the manager review.
+- Only the review's owner can submit. A collaborator saves drafts with `submit: false` and leaves submission to the owner.
 - Before submitting, preview all answers with the manager and confirm intent.
 - Submitted manager reviews aren't accessible to the receiving employee until the review is shared with them.
 
