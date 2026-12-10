@@ -35,6 +35,7 @@ Call performance-reviews_review_load for the specific assignment, with `include:
 Call performance-reviews_review_answer to save draft answers or submit.
 
 - Saving a draft is reversible; submission is the meaningful commit.
+- Only the review's owner can submit. A collaborator saves drafts with `submit: false` and leaves submission to the owner.
 - Before submitting, preview the answers with the user and confirm intent.
 - Refer to performance-reviews_review_best_practices_skill.md for specificity, evidence, and tone guidance, especially the relational element when writing a self-assessment.
 
