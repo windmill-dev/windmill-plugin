@@ -114,7 +114,7 @@ Do not claim that historical notes import is unsupported. Do not claim to start 
   bullet style. Put an item under a heading that describes it; add a concise heading only if none
   fits. Do not wrap existing content in a new heading.
 - For an empty agenda without a template, use `## Agenda` for topics and `## Action Items` for
-  to-dos. Include a heading only when it has content. Use `*` bullets for agenda items and
+  todos. Include a heading only when it has content. Use `*` bullets for agenda items and
   `- [ ]` checkboxes only for action items.
 - When bold discussion-question headings exist, put an item beneath one only if it answers that
   question. Put other items under a bold **Other** heading at the end of Agenda. Without question
