@@ -1,6 +1,6 @@
 ---
 name: respond-to-your-review
-description: Participant workflow playbook for completing your own performance review: find open to-dos, load the full review context, and draft and submit answers. References the best-practices skill for writing guidance.
+description: Participant workflow playbook for completing your own performance review: find open todos, load the full review context, and draft and submit answers. References the best-practices skill for writing guidance.
 domain: performance-reviews
 resourceFilename: performance-reviews_respond_to_your_review_skill.md
 ---
