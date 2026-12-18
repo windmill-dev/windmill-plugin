@@ -106,6 +106,8 @@ Employee reference not found:
 - Try broader search parameters
 - Suggest similar names if available
 
+A loaded note can have `referencedEmployee: null` when that employee is outside the caller's visibility. The note body is still returned.
+
 Tool failures:
 - Report concise error reason
 - Suggest alternative action if available
