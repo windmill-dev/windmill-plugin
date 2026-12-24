@@ -21,7 +21,7 @@ resourceFilename: collecting_user_initiated_feedback_skill.md
 ## Collection Workflow
 1. Identify targets via employees_query query; reject self; clarify ambiguous matches
 2. Collect feedback (see conversation rules below)
-3. Call feedback_requests_query with direction "incoming" and targetEmployee for the resolved target. Ask whether the feedback should answer a matching request. Use handling_requests_for_feedback_skill.md for more pages or multiple matches. Load current feedback settings and resolve required audience or shoutout choices
+3. Call feedback_requests_query with a filter matching incoming ACTIVE requests for the resolved target (`{ filter: { type: "and", nodes: [{ type: "direction", direction: "incoming" }, { type: "status", statuses: ["ACTIVE"] }, { type: "targetEmployee", employee: { type: "field", fieldKey: "employee.id", op: "in", value: [targetEmployeeId] } }] } }`). Ask whether the feedback should answer a matching request. Use handling_requests_for_feedback_skill.md for more pages or multiple matches. Load current feedback settings and resolve required audience or shoutout choices
 4. Show the feedback and its audience, then ask for final confirmation
 5. Save with feedback_create. Include feedbackRequestId on the entry when the user agreed to answer a request
 6. Confirm success after all submissions are complete
