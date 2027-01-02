@@ -21,13 +21,13 @@ resourceFilename: collecting_user_initiated_feedback_skill.md
 ## Collection Workflow
 1. Identify targets via employees_query query; reject self; clarify ambiguous matches
 2. Collect feedback (see conversation rules below)
-3. Call feedback_requests_query with direction "incoming" and targetEmployee for the resolved target. Ask whether the feedback should answer a matching request. Use handling_requests_for_feedback_skill.md for more pages or multiple matches. Load current feedback settings and resolve required audience or shoutout choices
-4. Show the feedback and its audience, then ask for final confirmation
+3. Call feedback_requests_query with a filter matching incoming ACTIVE requests for the resolved target (`{ filter: { type: "and", nodes: [{ type: "direction", direction: "incoming" }, { type: "status", statuses: ["ACTIVE"] }, { type: "targetEmployee", employee: { type: "field", fieldKey: "id", op: "in", value: [targetEmployeeId] } }] } }`). Ask whether the feedback should answer a matching request. Use handling_requests_for_feedback_skill.md for more pages or multiple matches. Load current feedback settings
+4. Ask the save question, when one is needed (see The Save Question)
 5. Save with feedback_create. Include feedbackRequestId on the entry when the user agreed to answer a request
-6. Confirm success after all submissions are complete
+6. Confirm success in one line after all submissions are complete
 
 ## Conversation Rules
-- At most ONE question per message. Do not chain questions
+- At most ONE question per message. Do not chain questions. The one exception is the form in The Save Question
 - No process announcements
 - Maintain a conversational, down to earth tone
 
@@ -52,23 +52,29 @@ By default, the user's words ARE the feedback. Submit what they said with only s
 ### Rewrite Mode (user-initiated only)
 If the user explicitly asks you to "turn this into feedback", "clean it up", "rewrite it", or similar:
 - You may restructure and polish the feedback while preserving the core meaning and key details
-- You MUST present the rewritten feedback to the user for confirmation before submitting
-- If a shoutout will be created, also confirm the shoutout text before creating it
+- You MUST show the rewritten feedback to the user before submitting, in the message that holds the save question
+- If a shoutout will be created, show the shoutout text in that same message
 - Do not enter rewrite mode unless the user explicitly signals it
 
-## Handling Visibility
-- Load feedback_settings_load after collecting the feedback and before confirmation
-- If the user accepts an offer to help save feedback, start this visibility workflow. That acceptance is not a visibility choice or final confirmation
-- If the user already selected an allowed visibility, use that selection
-- If multiple options are allowed and the user did not select one, ask one short question that includes the labels, audience descriptions, and default
-- The default is a recommendation. Do not select it for the user when multiple options are allowed
-- If only one option is allowed, use it without asking the user to choose
-- A visibility choice is not confirmation to save
-- After the visibility is selected, show the feedback text and selected audience, then ask for final confirmation
-- Call feedback_create only after that final confirmation
+## The Save Question
+Before a save you need two things from the user: that they want this feedback saved, and who can see it. Ask for what is missing in one question, and do not ask for a thing you have. The user reads each version of the feedback text once at most. Each extra question, and each repeat of text they wrote, costs them time and tells them nothing new.
+
+- Load feedback_settings_load when you have the feedback, before you ask about the save
+- You know they want it saved when they asked you to save or give this feedback, or said yes to an offer to save it. An observation about a colleague that they only shared is not that yet
+- A rewrite or an edit needs their agreement after they see it, even when they asked for the save in the same message: show it, and ask to save it
+- You know who can see it when the company allows one audience, or when the user named an allowed one. The default is a recommendation, and the audience of a waiting request is what its requester asked for, so neither is the user's choice: do not select one for them
+- Both are missing: ask who can see the feedback, in one question with each label, its audience description, and the default. Their choice also confirms the save, so save with it
+- Only the audience is missing: ask who can see it, and save with their choice
+- Only the agreement is missing: ask one short question that names who can see the feedback and asks to save it
+- Nothing is missing, and the text is the user's own words: save, and ask nothing
+- When other instructions give you the words for the save question, use those words as the question and give the audiences as its answers
+- When you also ask whether the feedback answers a waiting request, send that question and the save question, if one is still needed, in one message, as one form if you can show one, so the user answers one time
+- Show the feedback text only when it is not the user's own words: a rewrite or an edit they asked for, several messages put together, or one entry each for several people. Show each version once, in the message that holds the question. When you save their own words, do not show them back
+- A shoutout makes its feedback PUBLIC, posts it to a company channel, and cannot be edited after delivery. Offer a shoutout as one of the choices in the save question, not in a question of its own. Save with a shoutout only on a clear yes to a question that says it is public and shows the text that will be posted
+- When the user asks for a shoutout, they have chosen who can see it: everyone. Do not ask for an audience. Ask one question that shows the text, says it is public, and asks to post it. Then save with PUBLIC, or with the default when the company does not allow PUBLIC
 - Pass the selected visibility with each entry in feedback_create
 - If saving reports that an option is no longer available, reload settings and ask the user to select again
-- A shoutout makes its linked feedback PUBLIC. State this in the final confirmation
+- After the save, say in one line that it is saved and who can see it, and link the entry. Do not show the text again. The user can change the text or the audience later with feedback_edit, while the company's edit window is open
 
 ## Offering Shoutouts
 - The shoutouts system will share positive feedback to a pre-configured channel

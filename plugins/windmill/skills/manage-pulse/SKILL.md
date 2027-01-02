@@ -58,7 +58,7 @@ Withdrawal removes the response from current results and queues deletion of its 
 | pulse_insights_aggregate | Aggregate participation, scores, and option counts | Supports multiple runs and questions in one call |
 | pulse_insights_drilldown | Read individual answers or cohort participants | Single run + questionRef, or a selection from aggregate |
 | pulse_response_sessions_query | Find the caller's answer session IDs | Select a Pulse/run or use `NEEDS_MY_RESPONSE` |
-| pulse_response_status_query | Count and list awaiting or missed participants | Select a run and status; returns paginated identities, or only the count on anonymous pulses |
+| pulse_response_status_query | Count and list participants who submitted, are awaiting, missed, or dismissed | Select a run and status; returns paginated identities, or only the count on anonymous pulses |
 | pulse_update | Change settings, status, schedule, or questions | A draft rejects participant and schedule fields |
 | pulse_test | Send a test run to the current user only | Works on a draft; never adds participants or launches |
 | pulse_launch | Launch a draft with participants and send timing | One time per pulse; needs the user's approval |
@@ -73,7 +73,7 @@ Withdrawal removes the response from current results and queues deletion of its 
 
 Find the Pulse with `pulse_query` (omit `statuses` so `SENT` and `SCHEDULED` pulses with past runs are included; omit `includeQuestions` unless editing, because `pulse_query` returns revision `questionId`s, not `questionRef`s). Then request runs and questions together in one `pulse_insights_describe` call by passing `runs` and `questions: {}` (omitting `questions.runIds`). Request configuration only for editing. Search dimension values only for a specific filter or hierarchy group; aggregate `groupBy` finds other groups directly. Set `runs.includeTotal=true` only when the exact run count matters.
 
-Use `pulse_insights_aggregate` with `runIds` from `metadata.runs` and `questionRefs` from `questions.questionLineages` whose `runIds` overlap the queried runs for counts and comparisons across runs or questions. Use `pulse_insights_drilldown` to read individual answers for one `runId` and one `questionRef`, or pass an aggregate bucket or participation result's `selection` unchanged (repeating any `employeeFilter`, `answerFilterGroups`, or `groupBy` used in the aggregate). An answer filter can target a different question. Participation drilldowns return employee identities only on named pulses; question drilldowns preserve answer anonymity. Job title and manager hierarchy are different dimensions: use job title for role cohorts such as "managers".
+Use `pulse_insights_aggregate` with `runIds` from `metadata.runs` and `questionRefs` from `metadata.runs[].questionRefs` (or `questions.questionLineages` whose `runIds` overlap the queried runs) for counts and comparisons across runs or questions. Use `pulse_insights_drilldown` to read individual answers by pairing each `runId` with a `questionRef` from that run's `metadata.runs[].questionRefs`, or pass an aggregate bucket or participation result's `selection` unchanged (repeating any `employeeFilter`, `answerFilterGroups`, or `groupBy` used in the aggregate). An answer filter can target a different question. Participation drilldowns return employee identities only on named pulses; question drilldowns preserve answer anonymity. Job title and manager hierarchy are different dimensions: use job title for role cohorts such as "managers".
 
 ## Editing Questions
 
@@ -158,7 +158,7 @@ When users ask to "add" people to a pulse, they want to **expand the pulse confi
 4. **Construct expanded filter** - ONLY if the people aren't already covered:
    - Keep ALL existing filter criteria
    - Add new criteria that extends (not replaces) the scope
-   - To add people to an employee.id condition, add their IDs to its `value` list
+   - To add people to an `id` condition, add their IDs to its `value` list
    - To combine different conditions, such as specific people or a manager's reports, join the existing `participantFilter` and the new condition with an `or` node (requires `pulses.send_all`; otherwise resolve to a list of employee IDs)
    - Remove any `{ "type": "org" }` node from the loaded filter before you send it back
 
@@ -168,7 +168,7 @@ For NEW participant filter inputs:
 - A list of employee IDs and the `me` preset are available without the send-all capability
 - The `my-directs` and `my-org` presets and `reportsTo` conditions are available for teams in the member's visible or delegated reporting structure
 - Company-wide filters and `group`, `search`, and other `field` conditions require the send-all capability
-- If a dynamic filter is denied, resolve its audience and retry with an employee.id condition
+- If a dynamic filter is denied, resolve its audience and retry with an `id` condition
 - A loaded `participantFilter` has a hidden node for each condition the caller cannot see, and shows a preset as the employee it was saved for
 
 ### Important: Check Before Updating
@@ -180,7 +180,7 @@ If the pulse uses `{ "type": "reportsTo", "managerIds": ["<Michael's ID>"], "dep
 
 ### Example: When Update Is Needed
 
-Existing `participantFilter`: `{ "type": "field", "fieldKey": "employee.id", "op": "in", "value": ["<id1>", "<id2>"] }` (specific people only)
+Existing `participantFilter`: `{ "type": "field", "fieldKey": "id", "op": "in", "value": ["<id1>", "<id2>"] }` (specific people only)
 Request: "Add Jim's direct reports"
 
 Combine both (requires `pulses.send_all`):
@@ -188,7 +188,7 @@ Combine both (requires `pulses.send_all`):
 {
   "type": "or",
   "nodes": [
-    { "type": "field", "fieldKey": "employee.id", "op": "in", "value": ["<id1>", "<id2>"] },
+    { "type": "field", "fieldKey": "id", "op": "in", "value": ["<id1>", "<id2>"] },
     { "type": "reportsTo", "managerIds": ["<Jim's ID>"], "depth": "DIRECT" }
   ]
 }
@@ -211,12 +211,12 @@ If the requested Pulse configuration doesn't show participantFilter (or contains
 
 ## Participant Access
 
-Users with the `pulses.send_all` capability can use any participant filter. Other users must select specific employees with an employee.id condition; the `me` preset is also allowed because it resolves to the user's employee ID.
+Users with the `pulses.send_all` capability can use any participant filter. Other users must select specific employees with an `id` condition; the `me` preset is also allowed because it resolves to the user's employee ID.
 
 For a user without `pulses.send_all` who requests a dynamic audience such as a team, manager subtree, employee group, or search query:
 - Resolve the requested audience to specific employee IDs
 - Confirm the resolved list with the user when appropriate
-- Pass the list with an employee.id condition
+- Pass the list with an `id` condition
 
 **Rules:**
 - Anonymous pulses require 3+ participants
@@ -292,13 +292,13 @@ Do not leak the actual enum values to the user. Use friendly names and labels in
 
 ## Sending Nudges
 
-To remind everyone in a run who hasn't responded, call `pulse_send_nudge` without `employeeIds`; on an anonymous pulse this is the only option. To nudge specific people, find them with `pulse_response_status_query` and `AWAITING_PARTICIPANT_RESPONSE`, then pass their employee IDs to `pulse_send_nudge`.
+To remind everyone in a run who hasn't responded, call `pulse_send_nudge` without `employeeIds`; on an anonymous pulse this is the only option. To nudge specific people, find them with `pulse_response_status_query` and `AWAITING_PARTICIPANT_RESPONSE`, then pass their employee IDs to `pulse_send_nudge`. The query also lists people on a paused or completed pulse, but nudges go out only on an active one, so do not offer a nudge there.
 
 ## Checking on Pulse Responses
 
 - For "What do I need to respond to?", query `pulse_response_sessions_query` with `attentionStatus: "NEEDS_MY_RESPONSE"`.
 - For result participation counts and scores, use `pulse_insights_aggregate`; for individual answers or cohort drilldown, use `pulse_insights_drilldown`.
-- To count or list people currently awaiting a response or past their deadline, use `pulse_response_status_query` with the run ID and matching status.
+- To count or list who responded, who has not responded yet, who missed the deadline, or who dismissed the pulse, use `pulse_response_status_query` with the run ID and matching status. Everyone who has not responded is `AWAITING_PARTICIPANT_RESPONSE` plus `MISSED_RESPONSE`. People the pulse has not reached yet are in neither. A chat reply without a submit is not a response.
 
 `pulse_response_sessions_query` returns `responseSessionId`; pass it to answer tools as `pulseEmployeeRunId`.
 
