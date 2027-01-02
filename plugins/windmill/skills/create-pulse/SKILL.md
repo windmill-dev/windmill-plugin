@@ -180,7 +180,7 @@ Participant Filter Access:
 - A list of employee IDs and the `me` preset are available without the send-all capability.
 - The `my-directs` and `my-org` presets and `reportsTo` conditions are available for teams in the member's visible or delegated reporting structure.
 - Company-wide filters and `group`, `search`, and other `field` conditions require the send-all capability.
-- When a user cannot use a dynamic filter, resolve the intended audience to specific employees and retry with an employee.id condition.
+- When a user cannot use a dynamic filter, resolve the intended audience to specific employees and retry with an `id` condition.
 - Underlying employee visibility checks still apply to every selected employee.
 
 Common patterns:
@@ -188,7 +188,7 @@ Common patterns:
 - "just me" -> `{ "type": "preset", "preset": "me" }`
 - "my team" / "whole team" / "full team" -> `{ "type": "preset", "preset": "my-org" }`. This is direct and indirect reports. Do not narrow it to direct reports
 - "my direct reports" -> `{ "type": "preset", "preset": "my-directs" }`
-- "specific people" -> `{ "type": "field", "fieldKey": "employee.id", "op": "in", "value": ["<employee ID>"] }`
+- "specific people" -> `{ "type": "field", "fieldKey": "id", "op": "in", "value": ["<employee ID>"] }`
 - Employee groups -> `{ "type": "group", "groupIds": ["<group ID>"] }` with the send-all capability; otherwise resolve the group to employee IDs
 - "another team" -> `{ "type": "reportsTo", "managerIds": ["<manager ID>"], "depth": "ANY" }`, for a visible or delegated team
 
